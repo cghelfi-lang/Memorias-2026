@@ -13,8 +13,8 @@
 
   var t = D.talleres.escuelasTCTE;
   var tctePct = Math.round(t.alcanzadas / t.total * 100);
-  $("#tcte-h").textContent = tctePct + " de cada 100 escuelas de Tiempo Completo y Tiempo Extendido recibieron talleres";
-  $("#tcte-cap").textContent = t.alcanzadas + " de " + t.total + " escuelas de Tiempo Completo y Tiempo Extendido (TC/TE) de todo el país.";
+  $("#tcte-h").textContent = t.alcanzadas + " escuelas de Tiempo Completo y Tiempo Extendido participaron de talleres";
+  $("#tcte-cap").textContent = "Son " + t.alcanzadas + " de las " + t.total + " escuelas de Tiempo Completo y Tiempo Extendido (TC/TE) de todo el país: representan el " + tctePct + "% del total.";
   $("#cob").textContent = D.formacionDocente.coberturaEscuelasPct;
   $("#cierre-msg").textContent = D.cierre.mensaje;
   $("#fuentes").textContent = D.fuentes;
@@ -33,10 +33,10 @@
   }
   splitChars($("#h-titulo")); splitWords($("#cierre-msg"));
 
-  // 100 puntos (solo TC/TE), se llenan uno a uno
+  // Un punto por escuela TC/TE: se pintan las que participaron de talleres, se llenan una a una
   (function () {
     var h = "";
-    for (var i = 0; i < 100; i++) h += '<i style="--d:' + i + '" class="' + (i < tctePct ? "on" : "") + '"></i>';
+    for (var i = 0; i < t.total; i++) h += '<i style="--d:' + (i * 0.5).toFixed(1) + '" class="' + (i < t.alcanzadas ? "on" : "") + '"></i>';
     $("#dots-tcte").innerHTML = h;
   })();
 
