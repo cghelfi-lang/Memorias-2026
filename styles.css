@@ -16,8 +16,7 @@ body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"
 .slide{min-height:100vh;min-height:100dvh;scroll-snap-align:start;padding:clamp(72px,10vh,110px) clamp(20px,7vw,110px) 56px;
   display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3vh,28px);
   background:radial-gradient(1200px 600px at 85% -10%,var(--bg2),transparent 60%),var(--bg);
-  opacity:.25;transform:translateY(24px);transition:opacity .6s,transform .6s}
-.slide.in{opacity:1;transform:none}
+  position:relative;overflow:hidden}
 .slide.alt{background:radial-gradient(1000px 600px at 90% 110%,#00bfb3,transparent 60%),var(--primary)}
 .slide.alt .eyebrow{color:#fff}
 .slide.alt .stat b{color:#fff}
@@ -35,9 +34,7 @@ h2{font-size:clamp(1.6rem,4.6vw,3.2rem);line-height:1.1;font-weight:750;max-widt
 .caption{color:var(--muted);font-size:clamp(.95rem,1.8vw,1.2rem);max-width:60ch}
 .foot{color:var(--muted);font-size:.8rem;max-width:70ch}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(4px,.8vw,9px);max-width:min(620px,100%)}
-.dots i{aspect-ratio:1;border-radius:50%;background:var(--line);transform:scale(.4);transition:transform .35s,background .35s}
-.slide.in .dots i{transform:scale(1)}
-.dots i.on{background:var(--accent)}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--line)}
 .hud{position:fixed;top:18px;left:clamp(20px,5vw,60px);right:clamp(20px,5vw,60px);z-index:5;display:flex;align-items:center;gap:16px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{flex:1;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:#fff;transition:width .4s}
@@ -51,11 +48,48 @@ h2{font-size:clamp(1.6rem,4.6vw,3.2rem);line-height:1.1;font-weight:750;max-widt
 #map.drag{cursor:grabbing}
 #map .edge{fill:#4fc3b9;stroke:#4fc3b9;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #map .land{fill:#00504b;stroke:#00504b;stroke-width:.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#map circle{fill:#ffffff;fill-opacity:.9;stroke:#5ac8f0;stroke-width:.6;vector-effect:non-scaling-stroke;animation:pop .45s ease-out both}
-@keyframes pop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+#map circle{fill:#ffffff;fill-opacity:.9;stroke:#5ac8f0;stroke-width:.6;vector-effect:non-scaling-stroke}
 #map circle{transform-box:fill-box;transform-origin:center}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .map-side .stat b{color:#fff}
 .end h2{max-width:28ch}
 @media (max-width:760px){.map-wrap{grid-template-columns:1fr}.map-box,#map{max-height:46vh}.slide{padding-top:64px}.map-side .stat b{font-size:3rem}}
-@media (prefers-reduced-motion:reduce){.slide,.dots i,#map circle{transition:none;animation:none;opacity:1;transform:none}#deck{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){#deck{scroll-behavior:auto}}
+
+/* ===== Movimiento ===== */
+.slide::before{content:"";position:absolute;width:62vmax;height:62vmax;border-radius:50%;right:-18vmax;top:-26vmax;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(0,160,150,.38),transparent);animation:orb 16s ease-in-out infinite alternate}
+.slide.alt::before{background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent)}
+@keyframes orb{to{transform:translate(-10vmax,12vmax) scale(1.25)}}
+.floaters{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.floaters i{position:absolute;font-style:normal;font-weight:700;color:#fff;opacity:.09;animation:float var(--t,12s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes float{from{transform:translate(0,0) rotate(calc(var(--r,0deg)*-1))}to{transform:translate(var(--dx,20px),-48px) rotate(var(--r,20deg))}}
+.slide > *:not(.floaters){position:relative;z-index:1;opacity:0;transform:translateY(34px) scale(.98);
+  transition:opacity .7s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*.13s + .1s),transform .85s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*.13s + .1s)}
+.slide.in > *:not(.floaters){opacity:1;transform:none}
+.hero .logo{transform:translateX(-40px) scale(.9)}
+.slide.in .stat{animation:rise .9s cubic-bezier(.2,.8,.2,1) calc(var(--k,0)*.2s + .45s) both}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
+.stat b{animation:glow 3.4s ease-in-out 1.6s infinite}
+@keyframes glow{0%,100%{text-shadow:0 0 0 transparent}50%{text-shadow:0 0 32px currentColor}}
+.stat b.done{animation:bump .6s ease-out, glow 3.4s ease-in-out 1.2s infinite}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+.ch,.wd{display:inline-block;opacity:0;transform:translateY(.7em) rotate(7deg)}
+.slide.in .ch,.slide.in .wd{opacity:1;transform:none;transition:opacity .5s calc(var(--c,0)*55ms + .3s),transform .7s cubic-bezier(.2,1.4,.4,1) calc(var(--c,0)*55ms + .3s)}
+.bob{display:inline-block;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+.dots i{transform:scale(0);transition:transform .45s cubic-bezier(.2,1.6,.4,1) calc(var(--d,0)*16ms + .5s),background .4s calc(var(--d,0)*16ms + .5s)}
+.slide.in .dots i{transform:scale(1)}
+.dots i.on{background:var(--accent)}
+.slide.in .dots i.on{animation:blink 2.8s ease-in-out calc(var(--d,0)*16ms + 2.4s) infinite}
+@keyframes blink{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.ring{fill:none;stroke:#5ac8f0;stroke-width:1.5;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:ring 2.6s ease-out infinite;pointer-events:none}
+@keyframes ring{from{transform:scale(.25);opacity:.95}to{transform:scale(4.5);opacity:0}}
+@keyframes drop{0%{opacity:0;transform:translateY(-16px) scale(.2)}60%{opacity:1;transform:translateY(1px) scale(1.6)}100%{opacity:.9;transform:none}}
+#map circle:not(.ring){animation:drop .55s ease-out both}
+.arrows button{transition:transform .2s,background .2s}.arrows button:hover{transform:scale(1.12)}
+@media (prefers-reduced-motion:reduce){
+  .slide::before,.floaters i,.stat b,.bob,.ring,.dots i.on{animation:none!important}
+  .slide > *:not(.floaters),.ch,.wd,.dots i{opacity:1!important;transform:none!important;transition:none!important}
+  .slide.in .stat{animation:none}
+}

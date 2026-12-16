@@ -3,6 +3,7 @@
   var $ = function (s) { return document.querySelector(s); };
   var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
   var get = function (path) { return path.split(".").reduce(function (o, k) { return o[k]; }, D); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Textos
   $("#h-equipo").textContent = D.equipo + " · " + D.anio;
@@ -18,45 +19,92 @@
   $("#cierre-msg").textContent = D.cierre.mensaje;
   $("#fuentes").textContent = D.fuentes;
 
-  // 100 puntos (solo TC/TE)
+  // Texto animado: letras (título) y palabras (mensaje final)
+  function splitChars(el) {
+    var txt = el.textContent, h = "";
+    for (var i = 0; i < txt.length; i++) {
+      h += txt[i] === " " ? " " : '<span class="ch" style="--c:' + i + '">' + txt[i] + "</span>";
+    }
+    el.innerHTML = h; el.setAttribute("aria-label", txt);
+  }
+  function splitWords(el) {
+    var w = el.textContent.split(" ");
+    el.innerHTML = w.map(function (x, i) { return '<span class="wd" style="--c:' + i + '">' + x + "</span>"; }).join(" ");
+  }
+  splitChars($("#h-titulo")); splitWords($("#cierre-msg"));
+
+  // 100 puntos (solo TC/TE), se llenan uno a uno
   (function () {
     var h = "";
-    for (var i = 0; i < 100; i++) h += '<i class="' + (i < tctePct ? "on" : "") + '"></i>';
+    for (var i = 0; i < 100; i++) h += '<i style="--d:' + i + '" class="' + (i < tctePct ? "on" : "") + '"></i>';
     $("#dots-tcte").innerHTML = h;
   })();
 
-  // Contadores
+  // Símbolos matemáticos flotando en cada diapositiva
+  var SYM = ["π", "∞", "+", "−", "×", "÷", "√", "%", "=", "∑", "Δ", "7", "3", "½", "≈", "∫"];
+  var slides = [].slice.call(document.querySelectorAll(".slide"));
+  slides.forEach(function (s, si) {
+    var f = document.createElement("div"); f.className = "floaters"; f.setAttribute("aria-hidden", "true");
+    var n = window.innerWidth < 760 ? 7 : 13, h = "";
+    for (var i = 0; i < n; i++) {
+      var sz = 28 + Math.random() * 70, rot = (Math.random() * 50 - 25).toFixed(0);
+      h += '<i style="left:' + (Math.random() * 96).toFixed(1) + "%;top:" + (Math.random() * 90).toFixed(1) + "%;font-size:" + sz.toFixed(0) +
+        "px;--t:" + (9 + Math.random() * 9).toFixed(1) + "s;--dl:-" + (Math.random() * 9).toFixed(1) + "s;--r:" + rot + "deg;--dx:" + (Math.random() * 60 - 30).toFixed(0) + 'px">' +
+        SYM[(si * 5 + i) % SYM.length] + "</i>";
+    }
+    f.innerHTML = h; s.insertBefore(f, s.firstChild);
+    // escalonado de entrada
+    var k = 0;
+    [].slice.call(s.children).filter(function (c) { return !c.classList.contains("floaters"); }).forEach(function (c, i) { c.style.setProperty("--i", i); });
+    [].slice.call(s.querySelectorAll(".stat")).forEach(function (st, i) { st.style.setProperty("--k", i); });
+  });
+
+  // Contadores (se repiten cada vez que entras a la diapositiva)
   function count(el, to, dur) {
-    var t0 = null; dur = dur || 1400;
+    var t0 = null, run = (el._run = (el._run || 0) + 1); dur = dur || 1600;
+    el.classList.remove("done");
     function step(ts) {
+      if (el._run !== run) return;
       if (!t0) t0 = ts;
-      var p = Math.min((ts - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      var p = Math.min((ts - t0 - 450) / dur, 1); if (p < 0) p = 0;
+      var e = 1 - Math.pow(1 - p, 4);
       el.textContent = fmt(to * e);
-      if (p < 1) requestAnimationFrame(step);
+      if (p < 1) requestAnimationFrame(step); else el.classList.add("done");
     }
     requestAnimationFrame(step);
   }
+  function resetCount(el) { el._run = (el._run || 0) + 1; el.textContent = "0"; el.classList.remove("done"); }
 
-  // Mapa: contorno real simplificado y un punto por centro
+  // Mapa: límites reales (silueta) y un punto por centro
   var W = C.w, H = C.h;
-  var svg = $("#map"), pts = C.points, circles = [], mapStarted = false;
+  var svg = $("#map"), pts = C.points, circles = [], mapRun = 0, mapOn = false;
   svg.setAttribute("viewBox", "0 0 " + W + " " + H);
   var allD = C.deps.map(function (d) { return d.d; }).join("");
-  svg.innerHTML = '<path class="edge" d="' + allD + '"/><path class="land" d="' + allD + '"/><g id="dots"></g>';
-  var dotsG = svg.querySelector("#dots");
+  svg.innerHTML = '<path class="edge" d="' + allD + '"/><path class="land" d="' + allD + '"/><g id="dots"></g><g id="rings"></g>';
+  var dotsG = svg.querySelector("#dots"), ringsG = svg.querySelector("#rings");
   var NS = "http://www.w3.org/2000/svg";
   var view = { x: 0, y: 0, w: W, h: H };
   var baseR = 2.1;
 
   function applyView() {
     svg.setAttribute("viewBox", view.x.toFixed(1) + " " + view.y.toFixed(1) + " " + view.w.toFixed(1) + " " + view.h.toFixed(1));
-    var r = Math.max(0.5, baseR * view.w / W);
-    for (var i = 0; i < circles.length; i++) circles[i].setAttribute("r", r.toFixed(2));
+    var r = Math.max(0.5, baseR * view.w / W).toFixed(2);
+    for (var i = 0; i < circles.length; i++) circles[i].setAttribute("r", r);
+  }
+  function addRings() {
+    // ondas sobre Montevideo, donde se concentran más centros
+    var cx = 194.7, cy = 481;
+    for (var j = 0; j < 3; j++) {
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("class", "ring"); c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", 6);
+      c.style.animationDelay = (j * 0.85) + "s"; ringsG.appendChild(c);
+    }
   }
   function startMap() {
-    if (mapStarted) return; mapStarted = true;
-    var total = pts.length, i = 0, perFrame = Math.ceil(total / 150), cnt = $("#map-count");
+    if (mapOn) return; mapOn = true;
+    var run = ++mapRun, total = pts.length, i = 0, perFrame = Math.ceil(total / 170), cnt = $("#map-count");
     function step() {
+      if (run !== mapRun) return;
       var end = Math.min(total, i + perFrame);
       for (; i < end; i++) {
         var c = document.createElementNS(NS, "circle"), p = pts[i];
@@ -65,11 +113,15 @@
         dotsG.appendChild(c); circles.push(c);
       }
       cnt.textContent = fmt(i);
-      if (i < total) requestAnimationFrame(step);
+      if (i < total) requestAnimationFrame(step); else addRings();
     }
-    requestAnimationFrame(step);
+    setTimeout(function () { if (run === mapRun) requestAnimationFrame(step); }, 700);
   }
-  function zoomAt(f, cx, cy) { // f<1 acerca
+  function resetMap() {
+    mapOn = false; mapRun++; dotsG.innerHTML = ""; ringsG.innerHTML = ""; circles = [];
+    $("#map-count").textContent = "0"; view = { x: 0, y: 0, w: W, h: H }; applyView();
+  }
+  function zoomAt(f, cx, cy) {
     var nw = Math.min(W, Math.max(W / 12, view.w * f)), k = nw / view.w;
     view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.w = nw; view.h = nw * H / W;
     clamp(); applyView();
@@ -100,20 +152,25 @@
   function endDrag() { drag = null; svg.classList.remove("drag"); }
   svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
 
-  // Slides: navegación y progreso
-  var deck = $("#deck"), slides = [].slice.call(document.querySelectorAll(".slide")), idx = 0;
+  // Slides: navegación, progreso y animaciones que se repiten
+  var deck = $("#deck"), idx = 0;
   $("#tot").textContent = String(slides.length).padStart(2, "0");
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) {
+      var s = e.target;
       if (e.isIntersecting) {
-        e.target.classList.add("in");
-        idx = slides.indexOf(e.target);
+        s.classList.add("in");
+        idx = slides.indexOf(s);
         $("#cur").textContent = String(idx + 1).padStart(2, "0");
         $("#barfill").style.width = ((idx + 1) / slides.length * 100) + "%";
-        e.target.querySelectorAll(".count").forEach(function (c) {
-          if (!c.dataset.done) { c.dataset.done = 1; count(c, get(c.dataset.to)); }
+        s.querySelectorAll(".count").forEach(function (c) {
+          if (!c.dataset.on) { c.dataset.on = 1; count(c, get(c.dataset.to)); }
         });
-        if (e.target.id === "map-slide") startMap();
+        if (s.id === "map-slide") startMap();
+      } else {
+        s.classList.remove("in");
+        s.querySelectorAll(".count").forEach(function (c) { if (c.dataset.on) { delete c.dataset.on; resetCount(c); } });
+        if (s.id === "map-slide") resetMap();
       }
     });
   }, { root: deck, threshold: 0.55 });
