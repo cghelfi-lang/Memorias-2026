@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Memorias 2026 · Equipo de Matemática</title>
-<meta name="description" content="Resumen del año 2026 del Equipo de Matemática: talleres, cursos, formación docente y uso de plataformas.">
+<title>Memorias 2026 · Departamento de Matemática de Ceibal</title>
+<meta name="description" content="Un año de formaciones en Matemática: talleres, cursos, formación docente y uso de Matific. Departamento de Matemática, 2026.">
+<link rel="icon" href="logo-matematica.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -22,6 +23,7 @@
 
   <!-- 1 Portada -->
   <section class="slide hero">
+    <img class="logo" src="logo-matematica.svg" alt="Matemática">
     <p class="eyebrow" id="h-equipo"></p>
     <h1 id="h-titulo"></h1>
     <p class="lead" id="h-sub"></p>
@@ -31,14 +33,14 @@
   <!-- 2 Talleres -->
   <section class="slide">
     <p class="eyebrow">Talleres</p>
-    <h2>Encuentros que llegan a las aulas</h2>
+    <h2>Talleres formativos para docentes</h2>
     <div class="grid2">
       <div class="stat"><b class="count" data-to="talleres.dictados">0</b><span>talleres dictados</span></div>
       <div class="stat"><b class="count" data-to="talleres.participantes">0</b><span>participantes en talleres</span></div>
     </div>
   </section>
 
-  <!-- 3 Talleres cobertura TC/TE -->
+  <!-- 3 Talleres TC/TE -->
   <section class="slide">
     <p class="eyebrow">Talleres · Escuelas TC/TE</p>
     <h2 id="tcte-h"></h2>
@@ -49,70 +51,70 @@
   <!-- 4 Cursos -->
   <section class="slide">
     <p class="eyebrow">Cursos</p>
-    <h2>Formación que se completa</h2>
-    <div class="grid2">
-      <div class="stat"><b class="count" data-to="cursos.aprobaciones">0</b><span>aprobaciones en total</span></div>
-      <div class="stat"><b class="count" data-to="cursos.usuariosUnicos">0</b><span>usuarios únicos</span></div>
-    </div>
+    <h2>Aprobaciones de cursos</h2>
+    <div class="stat big"><b class="count" data-to="cursos.aprobaciones">0</b><span>cantidad de aprobaciones</span></div>
   </section>
 
-  <!-- 5 Formación docente -->
+  <!-- 5 Usuarios únicos (destacado) -->
+  <section class="slide alt">
+    <p class="eyebrow">Talleres y cursos</p>
+    <h2>Personas que se formaron</h2>
+    <div class="stat big"><b class="count" data-to="usuariosUnicos">0</b><span>usuarios únicos entre talleres y cursos</span></div>
+  </section>
+
+  <!-- 6 Formación docente -->
   <section class="slide">
     <p class="eyebrow">Formación docente</p>
     <h2>Docentes en contexto vulnerable</h2>
     <div class="stat big"><b class="count" data-to="formacionDocente.docentesContextoVulnerable">0</b><span>docentes formados en escuelas de contexto vulnerable (Q1 y Q2)</span></div>
   </section>
 
-  <!-- 6 Alcance -->
+  <!-- 7 Alcance -->
   <section class="slide">
     <p class="eyebrow">Alcance</p>
-    <h2>Centros y escuelas alcanzados</h2>
+    <h2>Centros educativos alcanzados</h2>
     <div class="grid2">
       <div class="stat"><b class="count" data-to="formacionDocente.centrosAlcanzados">0</b><span>centros alcanzados</span></div>
       <div class="stat"><b class="count" data-to="formacionDocente.escuelasAlcanzadas">0</b><span>escuelas · <em id="cob"></em>% de cobertura</span></div>
     </div>
-    <div class="dots" id="dots-cob" aria-hidden="true"></div>
-    <p class="caption" id="cob-cap"></p>
   </section>
 
-  <!-- 7 Mapa -->
-  <section class="slide map-slide">
-    <p class="eyebrow">Mapa de centros</p>
-    <h2>Centros educativos por departamento</h2>
+  <!-- 8 Mapa -->
+  <section class="slide map-slide" id="map-slide">
+    <p class="eyebrow">En todo el territorio</p>
+    <h2>Un punto por cada centro</h2>
     <div class="map-wrap">
-      <div class="map-box"><svg id="map" viewBox="0 0 500 560" role="img" aria-label="Mapa ilustrativo de Uruguay con centros por departamento"></svg></div>
+      <div class="map-box">
+        <svg id="map" viewBox="0 0 462 510" role="img" aria-label="Mapa de Uruguay con un punto por cada centro educativo"></svg>
+        <div class="zoom">
+          <button id="zin" aria-label="Acercar">+</button>
+          <button id="zout" aria-label="Alejar">−</button>
+          <button id="zreset" aria-label="Restablecer">⟲</button>
+        </div>
+      </div>
       <aside class="map-side">
-        <div class="chips" id="chips"></div>
-        <div class="detail" id="detail"><p>Toca un departamento</p></div>
-        <p class="caption" id="map-total"></p>
+        <div class="stat"><b id="map-count">0</b><span>centros en el mapa</span></div>
+        <p class="caption">Acerca el mapa con + y − o con la rueda del mouse, y arrástralo para moverte.</p>
       </aside>
     </div>
-    <p class="foot">Mapa ilustrativo: la ubicación de cada círculo es aproximada y su tamaño depende de la cantidad de centros.</p>
+    <p class="foot">Ubicaciones aproximadas, según la localidad o el departamento de cada centro.</p>
   </section>
 
-  <!-- 8 Estudiantes -->
+  <!-- 9 Matific -->
   <section class="slide">
     <p class="eyebrow">Estudiantes</p>
-    <h2>Uso de las plataformas de Matemática</h2>
+    <h2>Uso de la plataforma Matific</h2>
     <div class="grid2">
-      <div class="stat"><b class="count" data-to="estudiantes.registrados">0</b><span>estudiantes registrados</span></div>
-      <div class="stat"><b class="count" data-to="estudiantes.usoSignificativo">0</b><span>alcanzan un uso significativo</span></div>
+      <div class="stat"><b class="count" data-to="matific.registrados">0</b><span>estudiantes registrados</span></div>
+      <div class="stat"><b class="count" data-to="matific.usoSignificativo">0</b><span>alcanzan un nivel de uso significativo</span></div>
     </div>
-  </section>
-
-  <!-- 9 de cada 100 -->
-  <section class="slide">
-    <p class="eyebrow">Estudiantes</p>
-    <h2 id="est-h"></h2>
-    <div class="dots" id="dots-est" aria-hidden="true"></div>
-    <p class="caption">De los estudiantes registrados, quienes alcanzan un nivel de uso significativo.</p>
   </section>
 
   <!-- 10 Cierre -->
   <section class="slide hero end">
+    <img class="logo" src="logo-matematica.svg" alt="Matemática">
     <p class="eyebrow">Gracias</p>
     <h2 id="cierre-msg"></h2>
-    <ul class="team" id="team"></ul>
     <p class="foot" id="fuentes"></p>
   </section>
 

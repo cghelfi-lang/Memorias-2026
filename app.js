@@ -12,32 +12,22 @@
 
   var t = D.talleres.escuelasTCTE;
   var tctePct = Math.round(t.alcanzadas / t.total * 100);
-  $("#tcte-h").textContent = tctePct + " de cada 100 escuelas TC/TE recibieron talleres";
-  $("#tcte-cap").textContent = t.alcanzadas + " de " + t.total + " escuelas de tiempo completo y extendido de todo el país.";
-
+  $("#tcte-h").textContent = tctePct + " de cada 100 escuelas de Tiempo Completo y Tiempo Extendido recibieron talleres";
+  $("#tcte-cap").textContent = t.alcanzadas + " de " + t.total + " escuelas de Tiempo Completo y Tiempo Extendido (TC/TE) de todo el país.";
   $("#cob").textContent = D.formacionDocente.coberturaEscuelasPct;
-  $("#cob-cap").textContent = "Cobertura de escuelas: " + fmt(D.formacionDocente.escuelasAlcanzadas) + " escuelas, " + D.formacionDocente.coberturaEscuelasPct + " de cada 100.";
-
-  var est = Math.round(D.estudiantes.usoSignificativo / D.estudiantes.registrados * 100);
-  $("#est-h").textContent = est + " de cada 100 estudiantes registrados alcanzan un uso significativo";
-
   $("#cierre-msg").textContent = D.cierre.mensaje;
-  $("#team").innerHTML = D.cierre.equipo.map(function (n) { return "<li>" + n + "</li>"; }).join("");
   $("#fuentes").textContent = D.fuentes;
 
-  // 100 puntos
-  function dots(id, pct) {
-    var el = $(id), h = "";
-    for (var i = 0; i < 100; i++) h += '<i class="' + (i < pct ? "on" : "") + '"></i>';
-    el.innerHTML = h;
-  }
-  dots("#dots-tcte", tctePct);
-  dots("#dots-cob", D.formacionDocente.coberturaEscuelasPct);
-  dots("#dots-est", est);
+  // 100 puntos (solo TC/TE)
+  (function () {
+    var h = "";
+    for (var i = 0; i < 100; i++) h += '<i class="' + (i < tctePct ? "on" : "") + '"></i>';
+    $("#dots-tcte").innerHTML = h;
+  })();
 
   // Contadores
-  function count(el) {
-    var to = get(el.dataset.to), t0 = null, dur = 1400;
+  function count(el, to, dur) {
+    var t0 = null; dur = dur || 1400;
     function step(ts) {
       if (!t0) t0 = ts;
       var p = Math.min((ts - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
@@ -46,6 +36,69 @@
     }
     requestAnimationFrame(step);
   }
+
+  // Mapa: contorno real simplificado y un punto por centro
+  var W = C.w, H = C.h;
+  var svg = $("#map"), pts = C.points, circles = [], mapStarted = false;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var allD = C.deps.map(function (d) { return d.d; }).join("");
+  svg.innerHTML = '<path class="edge" d="' + allD + '"/><path class="land" d="' + allD + '"/><g id="dots"></g>';
+  var dotsG = svg.querySelector("#dots");
+  var NS = "http://www.w3.org/2000/svg";
+  var view = { x: 0, y: 0, w: W, h: H };
+  var baseR = 2.1;
+
+  function applyView() {
+    svg.setAttribute("viewBox", view.x.toFixed(1) + " " + view.y.toFixed(1) + " " + view.w.toFixed(1) + " " + view.h.toFixed(1));
+    var r = Math.max(0.5, baseR * view.w / W);
+    for (var i = 0; i < circles.length; i++) circles[i].setAttribute("r", r.toFixed(2));
+  }
+  function startMap() {
+    if (mapStarted) return; mapStarted = true;
+    var total = pts.length, i = 0, perFrame = Math.ceil(total / 150), cnt = $("#map-count");
+    function step() {
+      var end = Math.min(total, i + perFrame);
+      for (; i < end; i++) {
+        var c = document.createElementNS(NS, "circle"), p = pts[i];
+        c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]);
+        c.setAttribute("r", Math.max(0.5, baseR * view.w / W).toFixed(2));
+        dotsG.appendChild(c); circles.push(c);
+      }
+      cnt.textContent = fmt(i);
+      if (i < total) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function zoomAt(f, cx, cy) { // f<1 acerca
+    var nw = Math.min(W, Math.max(W / 12, view.w * f)), k = nw / view.w;
+    view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.w = nw; view.h = nw * H / W;
+    clamp(); applyView();
+  }
+  function clamp() {
+    view.x = Math.max(0, Math.min(W - view.w, view.x));
+    view.y = Math.max(0, Math.min(H - view.h, view.y));
+  }
+  function center() { return [view.x + view.w / 2, view.y + view.h / 2]; }
+  $("#zin").onclick = function () { var c = center(); zoomAt(0.6, c[0], c[1]); };
+  $("#zout").onclick = function () { var c = center(); zoomAt(1 / 0.6, c[0], c[1]); };
+  $("#zreset").onclick = function () { view = { x: 0, y: 0, w: W, h: H }; applyView(); };
+  function toSvg(e) {
+    var r = svg.getBoundingClientRect();
+    return [view.x + (e.clientX - r.left) / r.width * view.w, view.y + (e.clientY - r.top) / r.height * view.h];
+  }
+  svg.addEventListener("wheel", function (e) {
+    e.preventDefault(); var p = toSvg(e); zoomAt(e.deltaY < 0 ? 0.8 : 1.25, p[0], p[1]);
+  }, { passive: false });
+  var drag = null;
+  svg.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; svg.setPointerCapture(e.pointerId); svg.classList.add("drag"); });
+  svg.addEventListener("pointermove", function (e) {
+    if (!drag) return; var r = svg.getBoundingClientRect();
+    view.x = drag.vx - (e.clientX - drag.x) / r.width * view.w;
+    view.y = drag.vy - (e.clientY - drag.y) / r.height * view.h;
+    clamp(); applyView();
+  });
+  function endDrag() { drag = null; svg.classList.remove("drag"); }
+  svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
 
   // Slides: navegación y progreso
   var deck = $("#deck"), slides = [].slice.call(document.querySelectorAll(".slide")), idx = 0;
@@ -58,8 +111,9 @@
         $("#cur").textContent = String(idx + 1).padStart(2, "0");
         $("#barfill").style.width = ((idx + 1) / slides.length * 100) + "%";
         e.target.querySelectorAll(".count").forEach(function (c) {
-          if (!c.dataset.done) { c.dataset.done = 1; count(c); }
+          if (!c.dataset.done) { c.dataset.done = 1; count(c, get(c.dataset.to)); }
         });
+        if (e.target.id === "map-slide") startMap();
       }
     });
   }, { root: deck, threshold: 0.55 });
@@ -71,49 +125,4 @@
     if (["ArrowDown", "PageDown", " "].indexOf(e.key) > -1) { e.preventDefault(); go(idx + 1); }
     if (["ArrowUp", "PageUp"].indexOf(e.key) > -1) { e.preventDefault(); go(idx - 1); }
   });
-
-  // Mapa ilustrativo (posiciones aproximadas)
-  var LL = {
-    "Artigas": [-56.8, -30.6], "Salto": [-57.3, -31.4], "Paysandú": [-57.6, -32.3], "Río Negro": [-57.5, -32.85],
-    "Soriano": [-57.7, -33.5], "Colonia": [-57.4, -34.1], "Rivera": [-55.5, -31.3], "Tacuarembó": [-55.9, -32.2],
-    "Durazno": [-56.5, -33.0], "Flores": [-56.9, -33.6], "Florida": [-55.95, -33.8], "San José": [-56.85, -34.35],
-    "Canelones": [-55.7, -34.4], "Montevideo": [-56.35, -34.82], "Lavalleja": [-55.2, -33.9], "Maldonado": [-54.85, -34.6],
-    "Rocha": [-54.0, -34.1], "Treinta y Tres": [-54.3, -33.2], "Cerro Largo": [-54.0, -32.4]
-  };
-  var OUT = [[-57.6, -30.2], [-57.95, -31.4], [-58.07, -32.3], [-58.3, -33.1], [-58.4, -33.9], [-57.85, -34.45], [-56.2, -34.95],
-    [-54.95, -35.0], [-54.1, -34.7], [-53.4, -33.75], [-53.2, -33.0], [-53.4, -32.6], [-54.17, -31.9], [-55.5, -30.9],
-    [-56.0, -30.2], [-56.9, -30.1]];
-  var W = 500, H = 520, x0 = -58.7, x1 = -53.0, y0 = -35.2, y1 = -29.9;
-  function px(p) { return [(p[0] - x0) / (x1 - x0) * W, (y1 - p[1]) / (y1 - y0) * H]; }
-  var svg = $("#map"), sel = null, active = {};
-  C.categorias.forEach(function (c, i) { active[i] = true; });
-
-  function total(d) { return C.departamentos[d].reduce(function (a, v, i) { return a + (active[i] ? v : 0); }, 0); }
-  function drawMap() {
-    var max = Math.max.apply(null, Object.keys(C.departamentos).map(total)) || 1;
-    var h = '<polygon class="outline" points="' + OUT.map(function (p) { return px(p).join(","); }).join(" ") + '"/>';
-    Object.keys(C.departamentos).forEach(function (d) {
-      var n = total(d), p = px(LL[d] || [-56, -33]), r = 5 + Math.sqrt(n / max) * 24;
-      h += '<circle data-d="' + d + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r.toFixed(1) + '" class="' + (sel === d ? "sel" : "") + '"><title>' + d + ": " + fmt(n) + "</title></circle>";
-      if (r > 16) h += '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '">' + n + "</text>";
-    });
-    svg.innerHTML = h;
-    var all = Object.keys(C.departamentos).reduce(function (a, d) { return a + total(d); }, 0);
-    $("#map-total").textContent = fmt(all) + " centros en los 19 departamentos según las categorías elegidas.";
-  }
-  function showDetail(d) {
-    sel = d;
-    var v = C.departamentos[d];
-    $("#detail").innerHTML = "<h3>" + d + " · " + fmt(total(d)) + " centros</h3><ul>" +
-      C.categorias.map(function (c, i) { return v[i] ? "<li><span>" + c + "</span><b>" + v[i] + "</b></li>" : ""; }).join("") + "</ul>";
-    drawMap();
-  }
-  svg.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (d) showDetail(d); });
-  $("#chips").innerHTML = C.categorias.map(function (c, i) { return '<button class="on" data-i="' + i + '">' + c + "</button>"; }).join("");
-  $("#chips").addEventListener("click", function (e) {
-    var i = e.target.getAttribute("data-i"); if (i === null) return;
-    active[i] = !active[i]; e.target.classList.toggle("on", active[i]);
-    if (sel) showDetail(sel); else drawMap();
-  });
-  drawMap();
 })();
